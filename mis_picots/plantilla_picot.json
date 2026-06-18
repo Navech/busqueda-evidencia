@@ -1,0 +1,36 @@
+{
+  "nombre": "Mi pregunta (cambia este título)",
+  "pregunta": "Redacta aquí tu pregunta PICOT en una sola frase.",
+  "ambito": "terapia",
+  "_ambito_opciones": "terapia | diagnostico | pronostico | etiologia (alias: riesgo)",
+  "picot": {
+    "P": "Población / problema",
+    "A": "Acción, según el dominio: intervención (terapia) / test diagnóstico (diagnóstico) / exposición (riesgo) / factor (pronóstico)",
+    "C": "Comparación (si no hay: 'práctica habitual' o 'No aplica')",
+    "O": "Desenlace (outcome)",
+    "T": "Tipo de estudio ideal (RS / ECA / cohorte / etc.)"
+  },
+  "bloques": [
+    {
+      "concepto": "Concepto 1 (normalmente la P)",
+      "terminos": [
+        "\"Termino MeSH\"[Mesh]",
+        "sinonimo1*[tiab]",
+        "\"frase exacta\"[tiab]"
+      ]
+    },
+    {
+      "concepto": "Concepto 2 (normalmente la I)",
+      "terminos": [
+        "\"Otro MeSH\"[Mesh]",
+        "sinonimo2*[tiab]"
+      ]
+    }
+  ],
+  "filtros_sugeridos": {
+    "revisiones_sistematicas": true,
+    "desde": null,
+    "hasta": null,
+    "comentario": "Usa --sugerir-mesh \"tu término\" para llenar los términos MeSH. OR dentro de cada bloque, AND entre bloques."
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "nombre": "Notificación de errores de medicación en hospitales",
+  "descripcion": "Intervenciones para aumentar la tasa de notificación/reporte de errores de medicación por parte del personal de salud en hospitales.",
+  "ambito": "terapia",
+  "picot": {
+    "P": "Personal de salud en hospitales (enfermeras, médicos, farmacéuticos); pacientes hospitalizados",
+    "I": "Intervenciones para aumentar la notificación de errores de medicación (educación, retroalimentación, cultura no punitiva, sistemas de reporte electrónicos/anónimos)",
+    "C": "Práctica habitual / ausencia de intervención",
+    "O": "Tasa de notificación / reporte de errores de medicación (incident reporting)",
+    "T": "Revisión sistemática / ensayo clínico aleatorizado (ECA)"
+  },
+  "pregunta": "En personal de salud de hospitales, ¿las intervenciones dirigidas a aumentar la notificación de errores de medicación, comparadas con la práctica habitual, incrementan la tasa de reporte de dichos errores?",
+  "bloques": [
+    {
+      "concepto": "Errores de medicación",
+      "terminos": [
+        "\"Medication Errors\"[Mesh]",
+        "\"medication error*\"[tiab]",
+        "\"drug error*\"[tiab]",
+        "\"prescribing error*\"[tiab]",
+        "\"medication administration error*\"[tiab]",
+        "\"adverse drug event*\"[tiab]"
+      ]
+    },
+    {
+      "concepto": "Notificación / reporte",
+      "terminos": [
+        "\"Adverse Drug Reaction Reporting Systems\"[Mesh]",
+        "\"Risk Management\"[Mesh]",
+        "\"incident report*\"[tiab]",
+        "\"error reporting\"[tiab]",
+        "\"voluntary reporting\"[tiab]",
+        "\"adverse event reporting\"[tiab]",
+        "notif*[tiab]",
+        "underreport*[tiab]",
+        "under-report*[tiab]"
+      ]
+    },
+    {
+      "concepto": "Intervención / aumentar",
+      "terminos": [
+        "intervention*[tiab]",
+        "strateg*[tiab]",
+        "program*[tiab]",
+        "educat*[tiab]",
+        "feedback[tiab]",
+        "improv*[tiab]",
+        "increas*[tiab]",
+        "promot*[tiab]",
+        "\"quality improvement\"[tiab]"
+      ]
+    },
+    {
+      "concepto": "Hospital",
+      "terminos": [
+        "\"Hospitals\"[Mesh]",
+        "hospital*[tiab]",
+        "inpatient*[tiab]",
+        "\"health personnel\"[tiab]",
+        "nurs*[tiab]"
+      ]
+    }
+  ],
+  "filtros_sugeridos": {
+    "revisiones_sistematicas": true,
+    "desde": null,
+    "hasta": null,
+    "comentario": "Para el Outcome 'tasa de notificación' suele bastar con los 3 primeros bloques (errores + reporte + intervención). El bloque 'Hospital' acota el escenario; si los resultados son muy pocos, quítalo."
+  }
+}
