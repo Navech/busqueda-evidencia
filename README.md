@@ -35,6 +35,19 @@ git clone https://github.com/<tu-usuario>/busqueda-evidencia.git \
 
 (También sirve a nivel de proyecto en `.claude/skills/busqueda-evidencia/`.)
 
+### Agente (subagente) opcional
+
+El repo incluye también el subagente equivalente en `agents/busqueda-evidencia.md` (misma metodología, pensado
+para correr aislado con `Bash` + `Read`). Para instalarlo y mantenerlo **sincronizado** con el repo, enlázalo:
+
+```bash
+ln -s ~/.claude/skills/busqueda-evidencia/agents/busqueda-evidencia.md \
+  ~/.claude/agents/busqueda-evidencia.md
+```
+
+Así, editar el archivo del repo actualiza el agente vivo (y al revés). El `SKILL.md` y el agente comparten la
+misma política y flujo.
+
 ## Configuración
 
 NCBI y Unpaywall piden un **email de contacto** (no es una API key). Ponlo en tu entorno:
@@ -77,6 +90,8 @@ concretos, sino **metodología**):
 ## Principios
 
 - **Referencias siempre reales y verificables** (PMID/DOI); nunca inventadas.
+- **El abstract solo sirve para cribar**: la **respuesta final** y todo veredicto AMSTAR 2/GRADE se confirman
+  **entrando al texto completo** de las fuentes clave (si no hay acceso, se dice y queda provisional).
 - **Acceso a texto completo solo por vías legales** (Unpaywall/PMC); nunca Sci-Hub/Anna's Archive.
 - **AMSTAR 2 y GRADE = juicio transparente**, nunca un veredicto fabricado.
 - **Credibilidad (cómo está hecha la RS) ≠ certeza del efecto (GRADE)**: son juicios separados.

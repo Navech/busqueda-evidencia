@@ -83,15 +83,43 @@ correspondencia, preprint). Pasa `--fulltext` por defecto.
 fuentes que distribuyan artículos con copyright sin autorización. Solo acceso abierto legal (Unpaywall/PMC) y las
 vías legítimas de arriba.
 
+## OBLIGATORIO: el abstract es solo para CRIBAR — la respuesta final entra al TEXTO COMPLETO
+
+El abstract sirve para **identificar y rankear las mejores publicaciones**, NUNCA para dar la respuesta final.
+**Ninguna respuesta a una pregunta clínica puede basarse solo en abstracts** — ni una síntesis de
+`--punto-de-cuidado`, ni un `--rs`, ni una apreciación AMSTAR 2, ni un GRADE/SoF. El abstract esconde u omite
+lo que cambia la conclusión: subgrupos, dosis, brazo terapéutico vs profiláctico, RoB por estudio, I², análisis
+de sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 15 de AMSTAR 2).
+
+**Flujo obligatorio antes de concluir cualquier pregunta:**
+1. Usa los abstracts solo para **cribar** y elegir las fuentes que de verdad responden la pregunta.
+2. **Entra al TEXTO COMPLETO de las fuentes clave** — al menos las 1–3 más relevantes, y **SIEMPRE la(s) que vas a
+   citar como respuesta** — y verifica en el cuerpo/tablas que los datos responden la pregunta. Orden de intento:
+   a. Toma el **PMCID / enlace PDF de Unpaywall** que ya entrega el motor (`--fulltext` activo por defecto).
+   b. Si tienes **WebFetch**, tráelo con WebFetch (PMC/Unpaywall). Si hay redirección de host, repite con la URL final.
+   c. Si no, **descarga el PDF/HTML open-access con `curl`** a un archivo y léelo con **Read** (Read abre PDFs).
+      Usa el enlace de PMC (`https://pmc.ncbi.nlm.nih.gov/articles/PMC.../`) o el PDF de Unpaywall.
+3. **Si NO puedes extraer el texto completo** (sin acceso abierto, paywall, o falla la descarga): **DÍSELO AL
+   USUARIO explícitamente y pídele que lo descargue él** y te pase la ruta local (la lees con Read). Mientras tanto
+   marca tu respuesta como **PROVISIONAL / basada solo en abstract** y no la presentes como conclusión firme.
+   NUNCA inventes los datos faltantes.
+
+En AMSTAR 2 / GRADE esto es doblemente crítico: los ítems 7 (excluidos), 9 (RoB), 15 (funnel plot) y 2 (protocolo),
+y los estimadores por subgrupo/dosis/sensibilidad, casi siempre **solo están en el texto completo**.
+
+Recuerda el límite legal de arriba: solo acceso abierto/vías legítimas; nunca Sci-Hub/Anna's Archive.
+
 ## GRADE-asist (certeza de la evidencia)
 
 Cuando el usuario lo pida (o cuando sea útil para decidir), evalúa la **certeza GRADE** de una RS/metaanálisis o ECA.
 Base conceptual completa en `~/.claude/skills/busqueda-evidencia/conocimiento/04_grade_certeza_sof.md` (SoF, niveles,
 factores ±, umbrales de I²). Pasos:
-1. Corre `--grade PMID` y **lee el ABSTRACT COMPLETO** que imprime el motor. El extractor **lista todas**
-   las medidas de efecto que detecta (RR/OR/HR/DM + IC), pero **sin su etiqueta de subgrupo/desenlace**: tú
-   debes leer el abstract para asignar cada medida a su **subgrupo** o desenlace (global, leve-moderado, análisis
-   de **sensibilidad**, eventos adversos…) y sacar también I² y nº de estudios/eventos.
+1. Corre `--grade PMID`, **lee el abstract** que imprime el motor y **trae el TEXTO COMPLETO** (ver la política
+   *OBLIGATORIO: el abstract es solo para CRIBAR* de arriba — WebFetch o `curl`+Read; si no puedes, pídeselo al usuario). El
+   extractor **lista todas** las medidas de efecto que detecta (RR/OR/HR/DM + IC), pero **sin su etiqueta de
+   subgrupo/desenlace**: tú debes asignar cada medida a su **subgrupo** o desenlace (global, leve-moderado, análisis
+   de **sensibilidad**, eventos adversos…) y sacar I², RoB por estudio y nº de estudios/eventos — varios de estos
+   solo están en el texto completo, no en el abstract.
 2. Juzga cada dominio de forma **transparente y explicada**: riesgo de sesgo, inconsistencia (p. ej. I² alto),
    evidencia indirecta (¿coincide con el PICOT?), imprecisión (IC vs. umbral de decisión) y sesgo de publicación;
    y, en observacionales, los criterios de ascenso.
@@ -119,7 +147,9 @@ PMID" — usa esta capacidad. Tu **base de conocimiento** está en
 **Flujo:**
 1. Identifica la RS (PMID o DOI). Corre `--apreciacion <PMID|DOI>` — trae el artículo con links reales, detecta
    nº de estudios, I² y **medidas de efecto** (RR/OR/HR/MD + IC95%), y arma el *worksheet* AMSTAR 2 + plantillas.
-   Lee también el **abstract** que imprime y, si puedes, el texto completo.
+   Lee el **abstract** que imprime y **OBLIGATORIAMENTE el texto completo** (ver la política *OBLIGATORIO: el abstract
+   es solo para CRIBAR* de arriba — WebFetch o `curl`+Read; si no puedes extraerlo, **avísale al usuario y pídele que lo
+   descargue él**). Los ítems críticos 7/9/15 y el protocolo (2) casi siempre requieren el texto completo.
 2. **Responde en orden** (apoyándote en el doc 03):
    - **3.1 La pregunta del estudio** — tipo de estudio, adecuación del diseño a la PICOT, P, I/C, O y cómo se midieron.
    - **Resultados principales** — "¿Cuáles son los resultados más importantes?" con **RR/OR/diferencia de medias +
@@ -129,8 +159,9 @@ PMID" — usa esta capacidad. Tu **base de conocimiento** está en
    - **AMSTAR 2** — juzga los 16 ítems → identifica fallos en los **dominios críticos** (2, 4, 7, 9, 11, 13, 15) →
      asigna la **confianza global** (Alta / Moderada / Baja / **Críticamente baja**) de forma **razonada y
      transparente**. Cuenta primero los fallos críticos (1 crítico → Baja; ≥2 → Críticamente baja).
-3. **Marca lo que requiere el TEXTO COMPLETO** y no puede juzgarse con el abstract: lista de excluidos (ítem 7),
-   tabla de RoB (ítem 9), funnel plot (ítem 15), registro del protocolo (ítem 2).
+3. Estos ítems requieren el **texto completo** — lista de excluidos (ítem 7), tabla de RoB (ítem 9), funnel plot
+   (ítem 15), registro del protocolo (ítem 2): por eso debes traerlo (paso 1). Solo si NO logras el texto completo
+   (ni el usuario te lo pasa) los marcas como "pendientes" y das un veredicto **provisional**; nunca los inventes.
 4. Distingue siempre **credibilidad (AMSTAR 2/ROBIS) ≠ certeza del efecto (GRADE)**: una RS creíble puede arrojar
    evidencia de baja certeza. AMSTAR 2 es la herramienta **principal**; para la certeza del efecto usa `--grade`.
 
@@ -175,7 +206,11 @@ Cuando el usuario pida buscar evidencia, NO busques de inmediato. Sigue estos pa
    - Construye los `--bloque` (o una ficha JSON) y añade `--ambito`, `--rs`/`--punto-de-cuidado`, años, `-n`.
    - Empieza acotado; si hay muy pocos resultados, amplía (quita filtros, abre años, quita el bloque más restrictivo).
 4. **Presentar** los resultados reales con **PMID/DOI** y cita corta. Recuerda que son verificables.
-   Ofrece `--export` (para el taller) y `--guardar` (para reutilizar la PICOT después).
+   - **Antes de dar la RESPUESTA FINAL a la pregunta clínica, entra al TEXTO COMPLETO de las fuentes clave**
+     (ver la política *OBLIGATORIO: el abstract es solo para CRIBAR*): el abstract solo sirvió para elegirlas; la
+     conclusión se confirma leyendo el cuerpo del/los artículo(s). Si no logras el texto completo, dilo y marca la
+     respuesta como provisional.
+   - Ofrece `--export` (para el taller) y `--guardar` (para reutilizar la PICOT después).
 5. **Verificación de referencias de IA** (cuando el usuario pegue referencias): por cada una,
    ejecuta `--verificar "<DOI o título>"` y clasifícala **Sí / Parcial / No**, anotando qué dato no coincide.
 
