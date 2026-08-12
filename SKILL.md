@@ -39,17 +39,25 @@ Opciones:
 - `--rs` — solo revisiones sistemáticas. `--ambito terapia|diagnostico|pronostico|etiologia` — filtro por tipo de pregunta.
 - `--desde AAAA --hasta AAAA`, `-n N`, `--orden relevance|date`.
 - `--sugerir-mesh "término"` — vocabulario MeSH oficial de cualquier tema (úsalo al construir los bloques).
-- `--fuente pubmed|epistemonikos|ambas` — Epistemonikos usa API si hay `EPISTEMONIKOS_TOKEN`; si no, da un enlace.
+- `--fuente pubmed,europepmc,eric,openalex,epistemonikos` — lista separada por comas.
+  Alias: `ambas` (pubmed+epistemonikos) · `todas` (pubmed+europepmc+eric+openalex).
+  ERIC, Europe PMC y OpenAlex son **gratis y sin token**. Epistemonikos usa API si hay `EPISTEMONIKOS_TOKEN`.
+- `--sin-preprints` — excluye preprints en Europe PMC (por defecto se incluyen y se marcan como tales).
 - `--bloque "t1 OR t2"` (repetible) — define conceptos al vuelo (modo general).
 - `--picot archivo.json` — usa una ficha guardada (por defecto: el caso de errores de medicación).
 - `--guardar NOMBRE` — guarda la ficha PICOT actual en `mis_picots/` (biblioteca personal reutilizable).
 - `--export salida.md|.csv` — exporta los resultados.
-- `--fulltext` (activado por defecto) busca el **PDF gratis legal** (Unpaywall); `--sin-fulltext` lo apaga.
+- `--fulltext` — **activo por defecto, no hace falta pasarlo**; `--sin-fulltext` (o `--no-fulltext`) lo apaga.
+- `--fulltext-plan PMID|DOI` — imprime la **ruta ordenada** para conseguir el texto completo (PMC primero,
+  dominios que bloquean marcados) y sale. Úsalo ANTES de improvisar descargas.
+- `--validar-cifras "SMD 0.63 (95% CI 0.52 to 0.82)"` — valida medidas que extrajiste **a mano del texto
+  completo**. Sale con código 1 si alguna es aritméticamente imposible.
 - `--abstract PMID[,PMID]` — muestra el/los abstract(s) completos.
 - `--grade PMID` — imprime una **hoja de trabajo GRADE** (insumos + dominios + todas las medidas de efecto detectadas).
 - `--apreciacion PMID|DOI` — imprime una **hoja de apreciación crítica de una RS**: AMSTAR 2 (16 ítems +
   7 dominios críticos + confianza global), resultados principales con medidas de efecto, y las preguntas 3.1/3.3.
-- `--sintaxis pubmed|cochrane|scopus|lilacs|epistemonikos` — traduce la MISMA estrategia a la sintaxis de otra base.
+- `--sintaxis pubmed|cochrane|scopus|lilacs|epistemonikos|eric|europepmc|openalex` — traduce la MISMA
+  estrategia a la sintaxis de otra base.
 - `--verificar "DOI o título"` — comprueba si una referencia existe (Sí / Parcial / No).
 
 ## Seguridad: PubMed descarta términos en silencio
@@ -58,7 +66,28 @@ El motor muestra el `QueryTranslation` y **avisa si PubMed descartó algún tér
 mal escrito como `"Reporting Systems"[Mesh]`). **Si ves esa alerta, díselo al usuario y corrige el término**
 antes de confiar en los resultados — una búsqueda que silenciosamente buscó otra cosa no sirve.
 
-## Cada base, su sintaxis (NO entregues PubMed a otra base)
+## Cobertura de bases (NO entregues PubMed a otra base)
+
+**Regla dura, y es la más importante de este documento:**
+> **Nunca declares "no hay evidencia" ni "no hay metaanálisis" habiendo buscado solo en PubMed.**
+> PubMed **no cubre** la psicología cognitiva ni la investigación educativa. Si el tema es
+> aprendizaje, memoria, educación, conducta o psicología, PubMed es la base equivocada: corre
+> `--fuente eric,europepmc` **antes** de afirmar un vacío. La frase "sin metaanálisis verificable"
+> solo se escribe tras mostrar 0 resultados en las tres bases programáticas.
+
+| Base | Acceso | Cuándo usarla |
+|---|---|---|
+| **PubMed** | programática | biomedicina, educación médica |
+| **Europe PMC** | programática, sin token | superconjunto de PubMed + preprints; **sí indexa MeSH** |
+| **ERIC** | programática, sin token | **educación y psicología educacional** — cubre el hueco de PsycINFO |
+| **OpenAlex** | programática, sin token | red de arrastre multidisciplinaria; **ranking ruidoso**, criba a mano |
+| Epistemonikos | API con token | revisiones sistemáticas |
+| PsycINFO · Embase · CINAHL · Cochrane · LILACS · Scopus | **NO programáticas** | entrega cadena traducida + enlace |
+
+El motor imprime una **cobertura por fuente** con los conteos y los duplicados fusionados: preséntasela
+al usuario. Un 0 en las bases consultadas **no es** un 0 en la literatura.
+
+Al traducir la estrategia a otra base, reglas clave:
 
 Si el usuario va a buscar en otra base, **traduce la estrategia** con `--sintaxis <base>` (no le pases la cadena
 de PubMed con `[Mesh]`/`[tiab]` — en Epistemonikos da 0 resultados, en Scopus/LILACS/Cochrane falla). Reglas clave:
@@ -77,7 +106,7 @@ de PubMed con `[Mesh]`/`[tiab]` — en Epistemonikos da 0 resultados, en Scopus/
 En **cada** respuesta, por cada artículo, incluye siempre los **links** clicables: el de **PubMed**,
 el de **DOI** (`https://doi.org/...`) y, cuando exista, el de **PDF gratis legal**. Si el artículo está cerrado,
 ofrece las **vías legales** (biblioteca institucional, préstamo interbibliotecario, pedir el PDF al autor de
-correspondencia, preprint). Pasa `--fulltext` por defecto.
+correspondencia, preprint). El motor ya trae `--fulltext` activo; **no lo pases explícitamente**.
 
 **Acceso a texto completo — límite claro:** **NO** uses ni enlaces **Sci-Hub** ni **Anna's Archive** ni otras
 fuentes que distribuyan artículos con copyright sin autorización. Solo acceso abierto legal (Unpaywall/PMC) y las
@@ -90,6 +119,22 @@ El abstract sirve para **identificar y rankear las mejores publicaciones**, NUNC
 `--punto-de-cuidado`, ni un `--rs`, ni una apreciación AMSTAR 2, ni un GRADE/SoF. El abstract esconde u omite
 lo que cambia la conclusión: subgrupos, dosis, brazo terapéutico vs profiláctico, RoB por estudio, I², análisis
 de sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 15 de AMSTAR 2).
+
+**Escalera de acceso — probada empíricamente, en este orden:**
+1. `--fulltext-plan PMID|DOI` → el motor imprime las rutas ordenadas y marca las bloqueadas.
+2. **WebFetch a `https://pmc.ncbi.nlm.nih.gov/articles/PMCxxxxx/`** — la página HTML.
+   **NUNCA la ruta `/pdf/`**: devuelve reCAPTCHA. Es la vía más fiable de todas.
+3. WebFetch o `curl` a cada `oa_location` en el orden del plan (repositorios antes que editores).
+4. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
+   `curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …" URL -o /tmp/ft.pdf`
+   `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`.
+5. Si todo falla → pídeselo al usuario y marca la respuesta PROVISIONAL.
+
+**Lista negra (403 o redirección a un IdP) — máximo 1 intento por dominio:**
+`link.springer.com/content/pdf` · `onlinelibrary.wiley.com` · `sciencedirect.com` ·
+`tandfonline.com` · `journals.sagepub.com` · cualquier redirección a `idp.*`.
+**Excepción útil:** `nature.com/articles/XXXX.pdf` **sí** baja con `curl -A "Mozilla/5.0…"`;
+la página HTML `nature.com/articles/XXXX` (sin `.pdf`) **no**.
 
 **Flujo obligatorio antes de concluir cualquier pregunta:**
 1. Usa los abstracts solo para **cribar** y elegir las fuentes que de verdad responden la pregunta.
@@ -108,6 +153,41 @@ En AMSTAR 2 / GRADE esto es doblemente crítico: los ítems 7 (excluidos), 9 (Ro
 y los estimadores por subgrupo/dosis/sensibilidad, casi siempre **solo están en el texto completo**.
 
 Recuerda el límite legal de arriba: solo acceso abierto/vías legítimas; nunca Sci-Hub/Anna's Archive.
+
+## Validación de cifras (OBLIGATORIO antes de citar cualquier número)
+
+Una cifra mal extraída es peor que ninguna cifra: se publica y nadie la revisa.
+
+1. **Toda medida se cita completa**: desenlace + estimador + IC95% + k (nº de estudios) + I².
+   Sin IC no se puede juzgar imprecisión; sin desenlace la cifra no significa nada.
+2. **`--grade` y `--apreciacion` imprimen ahora un `ctx:` bajo cada medida** — los caracteres
+   previos del abstract, que casi siempre contienen el nombre del desenlace. **Úsalo para asignar
+   cada cifra a su subgrupo** en vez de adivinar por el orden.
+3. **Si el abstract trae varios I², el motor los lista con su contexto.** Asigna cada uno a su
+   desenlace ANTES de juzgar inconsistencia.
+4. **Alertas del validador:** `✗` = aritméticamente imposible (IC invertido, estimador fuera de su
+   propio IC, cociente ≤ 0) → **se descarta, no se cita, se vuelve al texto**. `⚠` = sospechoso →
+   se confirma contra el texto antes de citarla.
+5. **REGLA DE ORO — el cruce contra el abstract.** Toda cifra que extraigas del **texto completo**
+   se contrasta con la del abstract antes de citarla. Si difieren, gana el texto completo **pero se
+   reporta la discrepancia**. Es el punto donde más se equivoca un lector automático: el texto
+   completo tiene subanálisis que se parecen al resultado principal.
+6. Cuando extraigas a mano, pásalo por `--validar-cifras "…"`. Sale con código 1 si hay algo
+   imposible.
+
+## Comparabilidad de estimadores y síntesis sin metaanálisis
+
+Cuatro reglas cortas; el desarrollo está en `conocimiento/05_…` y `conocimiento/06_…`:
+
+1. **No mezcles familias de estimadores en un mismo eje o columna.** Razones (RR/OR/HR, nulo=1),
+   diferencias (MD/SMD/d/g, nulo=0) y correlaciones (r) no son comparables. Un `r` transversal
+   junto a un SMD de ensayo es un error, no una simplificación.
+2. **`d` intrasujeto ≠ SMD entre grupos**, aunque compartan símbolo: distinto denominador, y el
+   intrasujeto infla. Declara siempre el diseño.
+3. **Etiqueta el tipo de síntesis**: `[MA]` metaanálisis con IC · `[SWiM]` síntesis estructurada ·
+   `[VC]` recuento de votos · `[NARR]` narrativa. Un `[VC]` **nunca** comparte columna con un `[MA]`.
+4. Una revisión que dice *"43 de 63 estudios favorecieron"* informa **dirección**, no magnitud ni
+   precisión. Nunca la presentes como si tuviera un efecto estimado.
 
 ## GRADE-asist (certeza de la evidencia)
 
