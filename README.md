@@ -86,6 +86,12 @@ concretos, sino **metodología**):
 | `02_credibilidad_amstar2.md` | AMSTAR 2 completo (16 ítems + guía + 7 dominios críticos + confianza global), ROBIS. |
 | `03_apreciacion_critica_plantillas.md` | Preguntas de apreciación crítica (la pregunta del estudio, resultados, calidad/limitaciones). |
 | `04_grade_certeza_sof.md` | GRADE: tabla SoF, certeza por desenlace, factores que suben/bajan. |
+| `05_comparabilidad_estimadores.md` | Familias de estimadores que no se mezclan; conversiones permitidas. |
+| `06_sintesis_sin_metaanalisis.md` | Etiquetas MA/SWiM/VC/NARR para síntesis sin metaanálisis. |
+| `07_acceso_biblioteca_uc.md` | Texto completo vía Biblioteca UC (Primo, EZproxy). |
+| `08_estudios_primarios_medidas_y_errores.md` | RR/OR/HR/IRR por diseño, NNT, confusión, 10 errores estadísticos (Makin 2019). |
+| `09_pruebas_diagnosticas_bayes.md` | Se/Sp/VPP/VPN, LR, Bayes pre→post-test, ROC/AUC. |
+| `10_gestores_y_pregunta_investigacion.md` | Exportar a Mendeley/EndNote; pregunta→hipótesis→objetivo. |
 
 ## Principios
 

@@ -184,6 +184,13 @@ PMID" — usa esta capacidad. Tu **base de conocimiento** está en
 - `03_apreciacion_critica_plantillas.md` — las **preguntas a responder** (3.1, resultados, 3.3).
 - `04_grade_certeza_sof.md` — **GRADE**: tabla SoF, certeza por desenlace, los 5 factores que
   bajan y 3 que suben la certeza (úsalo junto con `--grade`).
+- `08_estudios_primarios_medidas_y_errores.md` — cuando la evidencia es un **estudio primario** (ECA, cohorte,
+  casos y controles): qué medida va con qué diseño (RR/OR/HR/IRR), magnitud absoluta y NNT, sesgo y confusión,
+  y el **checklist de 10 errores estadísticos** (Makin 2019).
+- `09_pruebas_diagnosticas_bayes.md` — **PICOT diagnóstica**: Se/Sp/VPP/VPN, LR+/LR−, paso de pre-test a post-test
+  (Bayes), curvas ROC/AUC y cómo buscar estudios de exactitud.
+- `10_gestores_y_pregunta_investigacion.md` — exportar a Mendeley/EndNote (RIS, Vancouver) y la cadena
+  pregunta→hipótesis→objetivo (hechos y vacíos) cuando la búsqueda es para diseñar un proyecto.
 
 **Flujo:**
 1. Identifica la RS (PMID o DOI). Corre `--apreciacion <PMID|DOI>` — trae el artículo con links

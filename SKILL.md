@@ -128,7 +128,19 @@ de sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 
 4. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
    `curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …" URL -o /tmp/ft.pdf`
    `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`.
-5. Si todo falla → pídeselo al usuario y marca la respuesta PROVISIONAL.
+5. **Biblioteca UC (suscripción institucional del usuario)** — si no hay acceso abierto. Detalle completo en
+   `conocimiento/07_acceso_biblioteca_uc.md`. Resumen:
+   - **Solo en el Chrome del usuario** (`mcp__claude-in-chrome__*`), con su sesión UC ya iniciada. Nunca el
+     navegador integrado (antibots: ScienceDirect da 403) ni `curl`.
+   - **Nunca escribas la contraseña UC.** Si aparece el login de la UC, pídele al usuario que inicie sesión y espera.
+   - Consulta la API de Primo (`buscador.bibliotecas.uc.cl/primaws/rest/pub/pnxs`, `q=any,contains,<DOI>`) y toma
+     `pnx.links.linktopdf`/`linktohtml`. Ábrelo con el prefijo `https://pucdechile.idm.oclc.org/login?url=`.
+     Prefiere ese enlace a doi.org.
+   - Confirma el acceso real ("Subscribed/Suscrito" + botón PDF): `fulltext` en Primo no lo garantiza.
+   - **Antes de descargar, muestra la lista (título, fuente, tamaño) y pide un solo OK por lote.** Los PDF caen en
+     `~/Downloads`; verifica que empiecen con `%PDF` y muévelos a la carpeta del proyecto.
+   - Las listas negras de abajo valen para `curl`, no para esta vía (el proxy UC sí entra a esos dominios).
+6. Si no hay acceso UC → préstamo interbibliotecario (PIBI) o pídeselo al usuario, y marca la respuesta PROVISIONAL.
 
 **Lista negra (403 o redirección a un IdP) — máximo 1 intento por dominio:**
 `link.springer.com/content/pdf` · `onlinelibrary.wiley.com` · `sciencedirect.com` ·
@@ -144,6 +156,8 @@ la página HTML `nature.com/articles/XXXX` (sin `.pdf`) **no**.
    b. Si tienes **WebFetch**, tráelo con WebFetch (PMC/Unpaywall). Si hay redirección de host, repite con la URL final.
    c. Si no, **descarga el PDF/HTML open-access con `curl`** a un archivo y léelo con **Read** (Read abre PDFs).
       Usa el enlace de PMC (`https://pmc.ncbi.nlm.nih.gov/articles/PMC.../`) o el PDF de Unpaywall.
+   d. Si está cerrado, **intenta por Biblioteca UC** en el Chrome del usuario (escalón 5 de arriba), con un solo
+      OK del usuario para el lote de descargas.
 3. **Si NO puedes extraer el texto completo** (sin acceso abierto, paywall, o falla la descarga): **DÍSELO AL
    USUARIO explícitamente y pídele que lo descargue él** y te pase la ruta local (la lees con Read). Mientras tanto
    marca tu respuesta como **PROVISIONAL / basada solo en abstract** y no la presentes como conclusión firme.
@@ -222,7 +236,15 @@ PMID" — usa esta capacidad. Tu **base de conocimiento** está en
 - `02_credibilidad_amstar2.md` — **AMSTAR 2 completo** (16 ítems + guía oficial + 7 dominios críticos + regla de
   confianza global), ROBIS, y la distinción credibilidad ≠ certeza.
 - `03_apreciacion_critica_plantillas.md` — las **preguntas a responder** (3.1, resultados, 3.3).
+- `07_acceso_biblioteca_uc.md` — cómo conseguir texto completo con la suscripción UC (Primo, proxy EZproxy).
 - `04_grade_certeza_sof.md` — **GRADE**: tabla SoF, certeza por desenlace, los 5 factores que bajan y 3 que suben.
+- `08_estudios_primarios_medidas_y_errores.md` — cuando la evidencia es un **estudio primario** (ECA, cohorte,
+  casos y controles): qué medida va con qué diseño (RR/OR/HR/IRR), magnitud absoluta y NNT, sesgo y confusión,
+  y el **checklist de 10 errores estadísticos** (Makin 2019).
+- `09_pruebas_diagnosticas_bayes.md` — **PICOT diagnóstica**: Se/Sp/VPP/VPN, LR+/LR−, paso de pre-test a post-test
+  (Bayes), curvas ROC/AUC y cómo buscar estudios de exactitud.
+- `10_gestores_y_pregunta_investigacion.md` — exportar a Mendeley/EndNote (RIS, Vancouver) y la cadena
+  pregunta→hipótesis→objetivo (hechos y vacíos) cuando la búsqueda es para diseñar un proyecto.
 
 **Flujo:**
 1. Identifica la RS (PMID o DOI). Corre `--apreciacion <PMID|DOI>` — trae el artículo con links reales, detecta
