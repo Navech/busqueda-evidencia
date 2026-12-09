@@ -195,6 +195,26 @@ class TestNormalizarPMC(unittest.TestCase):
                         be._clase_oa("https://link.springer.com/x")[0])
 
 
+class TestPMCAws(unittest.TestCase):
+    """La copia abierta de PMC en AWS evita el reCAPTCHA y trae figuras + suplementos."""
+
+    def test_json_desde_url_pmc(self):
+        self.assertEqual(
+            be.pmc_aws_json("https://pmc.ncbi.nlm.nih.gov/articles/PMC9432231/"),
+            "https://pmc-oa-opendata.s3.amazonaws.com/PMC9432231.1/PMC9432231.1.json")
+
+    def test_sin_pmcid_devuelve_vacio(self):
+        self.assertEqual(be.pmc_aws_json("https://doi.org/10.1111/obr.12239"), "")
+        self.assertEqual(be.pmc_aws_json(None), "")
+
+    def test_plan_pone_aws_antes_que_html(self):
+        art = be._art("pubmed", titulo="x", pmc_url="https://pmc.ncbi.nlm.nih.gov/articles/PMC8461258/")
+        plan = be.plan_fulltext(art)
+        self.assertIn("pmc-oa-opendata", plan)
+        self.assertLess(plan.index("pmc-oa-opendata"), plan.index("PMC · HTML"))
+        self.assertIn("suplementos", plan)
+
+
 class TestCLI(unittest.TestCase):
     def test_fulltext_no_revienta(self):
         # Regresión: --fulltext estaba documentado pero no existía en argparse.
@@ -237,6 +257,14 @@ class TestSincroniaDocs(unittest.TestCase):
                 t = fh.read()
             self.assertIn("solo en PubMed", t, "%s debe traer la regla de cobertura" % archivo)
             self.assertIn("eric", t.lower())
+
+    def test_ambos_docs_exigen_lectura_integra(self):
+        for archivo in ("SKILL.md", "agents/busqueda-evidencia.md"):
+            with open(os.path.join(RAIZ, archivo), encoding="utf-8") as fh:
+                t = fh.read()
+            self.assertIn("LECTURA ÍNTEGRA", t, archivo)
+            self.assertIn("pmc-oa-opendata", t, archivo)
+            self.assertIn("suplementario", t, archivo)
 
     def test_docs_de_conocimiento_existen(self):
         for n in ("05_comparabilidad_estimadores.md", "06_sintesis_sin_metaanalisis.md"):

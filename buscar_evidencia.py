@@ -281,6 +281,20 @@ def enriquecer_fulltext(arts):
     return arts
 
 
+PMC_AWS = "https://pmc-oa-opendata.s3.amazonaws.com"
+
+
+def pmc_aws_json(pmc_url_o_id):
+    """URL del JSON de metadatos de la copia abierta de PMC en AWS (pmc-oa-opendata).
+    Ese JSON lista pdf_url, xml_url y media_urls (figuras Y suplementos). No pasa por
+    el reCAPTCHA de pmc.ncbi.nlm.nih.gov. Solo existe para artículos del subconjunto OA."""
+    m = re.search(r"PMC(\d+)", pmc_url_o_id or "")
+    if not m:
+        return ""
+    pmcid = "PMC" + m.group(1)
+    return "%s/%s.1/%s.1.json" % (PMC_AWS, pmcid, pmcid)
+
+
 def plan_fulltext(art):
     """Receta ordenada para conseguir el texto completo. El script no descarga (stdlib):
     imprime las rutas que SÍ funcionan, en orden, y marca las que no."""
@@ -289,6 +303,9 @@ def plan_fulltext(art):
          "=" * 78]
     rutas = []
     if art.get("pmc_url"):
+        aws = pmc_aws_json(art["pmc_url"])
+        if aws:
+            rutas.append(("pmc-aws", aws, "ok"))
         rutas.append(("pmc", art["pmc_url"], "ok"))
     for l in art.get("oa_locations") or []:
         if art.get("pmc_url") and l["url"] == art["pmc_url"]:
@@ -311,9 +328,15 @@ def plan_fulltext(art):
             L.append(" %d. [%s]  %s" % (i, clase, url))
             L.append("      ⛔ este dominio devuelve 403 o redirige a un IdP — NO gastes intentos")
             continue
-        etiqueta = "PMC · HTML" if clase == "pmc" else clase
+        etiqueta = {"pmc": "PMC · HTML", "pmc-aws": "PMC · AWS (PDF + figuras + suplementos)"}.get(
+            clase, clase)
         L.append(" %d. [%s]  %s" % (i, etiqueta, url))
-        if clase == "pmc":
+        if clase == "pmc-aws":
+            L.append("      Bash → curl -s \"%s\" -o meta.json ; en el JSON, pdf_url y media_urls vienen como"
+                     % url)
+            L.append("      s3://pmc-oa-opendata/… → cámbialo por %s/… (sin el ?md5=) y baja TODO:" % PMC_AWS)
+            L.append("      PDF + cada figura + cada suplemento (docx/xlsx/tiff). 404 = no está en el subconjunto OA.")
+        elif clase == "pmc":
             L.append("      WebFetch → esta URL tal cual  (NUNCA la ruta /pdf/ : devuelve reCAPTCHA)")
             L.append("      Bash → curl -sL -A \"$UA\" \"%s\" -o /tmp/ft.html   → Read /tmp/ft.html"
                      % url)
@@ -325,6 +348,10 @@ def plan_fulltext(art):
     L.append("")
     L.append("Excepción útil: nature.com/articles/XXXX.pdf SÍ baja con curl -A \"$UA\";")
     L.append("la página HTML nature.com/articles/XXXX (sin .pdf) NO.")
+    L.append("Si la página PMC da reCAPTCHA y no hay copia AWS: API OAI de PMC →")
+    L.append("  https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier="
+             "oai:pubmedcentral.nih.gov:<nº PMCID>&metadataPrefix=pmc  (texto completo en XML).")
+    L.append("Lectura ÍNTEGRA: cuerpo entero + tablas + figuras vistas como imagen + suplementos.")
     L.append("Máximo 1 intento por dominio bloqueado. Si todas fallan: pide el PDF al usuario")
     L.append("y marca la respuesta PROVISIONAL. Nunca Sci-Hub / Anna's Archive.")
     L.append("")

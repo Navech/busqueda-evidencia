@@ -87,16 +87,43 @@ El abstract sirve para **identificar y rankear las mejores publicaciones**, NUNC
 que cambia la conclusión: subgrupos, dosis, brazo terapéutico vs profiláctico, RoB por estudio, I², análisis de
 sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 15 de AMSTAR 2).
 
+### LECTURA ÍNTEGRA — "texto completo" significa el paper ENTERO
+
+Exigencia explícita del usuario: **cada artículo que se cite o sostenga una conclusión se lee en su totalidad**,
+incluidas las fuentes "complementarias". No basta el abstract, ni el texto sin figuras, ni buscar con `grep`
+las cifras clave. Leer el paper entero significa:
+1. **El cuerpo entero**, de principio a fin; si el `Read` se trunca, sigue con `offset` hasta el final.
+2. **Todas las tablas.**
+3. **Todas las figuras, vistas como imagen** (forest, funnel, flujo): `pdftotext` no las captura. Renderiza con
+   `pdftoppm -r 70 -png -f N -l M paper.pdf pg` → `Read pg-N.png`, o baja los archivos de figura (ruta AWS).
+4. **El material suplementario** (`textutil -convert txt` para docx; `sips -s format png` para tif).
+5. **Cartas al editor y erratas** ("Comment in" / "Erratum in" en PubMed).
+
+**Qué buscar:** texto que no coincide con su forest plot · efectos fijos con I² alto no declarados ·
+la misma cohorte incluida dos veces · funnel plots con <10 estudios · búsqueda del suplemento que restringe por
+desenlaces ajenos · curvas de poder que limitan un "no hay efecto" · columnas de tabla mal rotuladas (cruza
+con el forest plot antes de acusar error).
+
+**Si algo sigue inaccesible tras agotar la escalera, dilo ANTES de la conclusión** y marca lo que dependa de
+eso como PROVISIONAL.
+
 **Escalera de acceso — probada empíricamente, en este orden:**
 1. `--fulltext-plan PMID|DOI` → el motor imprime las rutas ordenadas y marca las bloqueadas.
-2. **`curl -sL -A "$UA" https://pmc.ncbi.nlm.nih.gov/articles/PMCxxxxx/ -o /tmp/ft.html`**
-   → `Read /tmp/ft.html`. **NUNCA la ruta `/pdf/`**: devuelve reCAPTCHA.
+2. **Copia abierta de PMC en AWS (sin reCAPTCHA; trae PDF + figuras + suplementos)**:
+   `curl -s https://pmc-oa-opendata.s3.amazonaws.com/PMCxxxxx.1/PMCxxxxx.1.json -o meta.json`; en el JSON,
+   `pdf_url` y `media_urls` vienen como `s3://pmc-oa-opendata/…?md5=…` → reemplaza por
+   `https://pmc-oa-opendata.s3.amazonaws.com/…` sin el `?md5=` y baja **todo**. 404 = no está en el subconjunto OA.
+3. **`curl -sL -A "$UA" https://pmc.ncbi.nlm.nih.gov/articles/PMCxxxxx/ -o /tmp/ft.html`**
+   → `Read /tmp/ft.html`. **NUNCA la ruta `/pdf/`**: devuelve reCAPTCHA. Si la página también lo devuelve:
+   API OAI `https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:<nº>&metadataPrefix=pmc`.
    (No tienes WebFetch: descarga SIEMPRE a archivo, no intentes leer URLs "a mano".)
-3. `curl` a cada `oa_location` en el orden del plan (repositorios antes que editores).
-4. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
+4. `curl` a cada `oa_location` en el orden del plan (repositorios antes que editores).
+5. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
    `curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …" URL -o /tmp/ft.pdf`
-   `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`.
-5. Si todo falla → pídeselo al usuario y marca la respuesta PROVISIONAL.
+   `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`. PLoS: suplementos en
+   `…/article/file?id=<DOI>.s001&type=supplementary` (s001, s002…).
+6. Si todo falla → **no tienes navegador para la Biblioteca UC**: dile al usuario qué artículo falta para que la
+   sesión principal lo consiga por la UC o él lo descargue, y marca la respuesta PROVISIONAL.
 
 **Lista negra (403 o redirección a un IdP) — máximo 1 intento por dominio:**
 `link.springer.com/content/pdf` · `onlinelibrary.wiley.com` · `sciencedirect.com` ·
@@ -106,8 +133,8 @@ la página HTML `nature.com/articles/XXXX` (sin `.pdf`) **no**.
 
 **Flujo obligatorio antes de concluir cualquier pregunta.** Como este agente solo tiene `Bash` + `Read`:
 1. Usa los abstracts solo para **cribar** y elegir las fuentes que de verdad responden la pregunta.
-2. **Entra al TEXTO COMPLETO de las fuentes clave** — al menos las 1–3 más relevantes, y **SIEMPRE la(s) que vas a
-   citar como respuesta**. Toma el **PMCID / PDF de Unpaywall** que entrega el motor (`--fulltext` activo por
+2. **Lee ÍNTEGRAS todas las fuentes que vas a citar o usar para concluir** (ver *LECTURA ÍNTEGRA*: cuerpo,
+   tablas, figuras, suplementos, cartas). Toma el **PMCID / PDF de Unpaywall** que entrega el motor (`--fulltext` activo por
    defecto), **descárgalo con `curl`** a un archivo (PMC: `https://pmc.ncbi.nlm.nih.gov/articles/PMC.../`, o el PDF
    de Unpaywall) y **léelo con `Read`** (Read abre PDFs). Verifica en el cuerpo/tablas que responde la pregunta.
 3. **Si NO puedes extraerlo** (paywall / sin open access / falla la descarga): **DÍSELO AL USUARIO y pídele que lo

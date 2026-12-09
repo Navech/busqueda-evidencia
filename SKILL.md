@@ -120,15 +120,54 @@ El abstract sirve para **identificar y rankear las mejores publicaciones**, NUNC
 lo que cambia la conclusión: subgrupos, dosis, brazo terapéutico vs profiláctico, RoB por estudio, I², análisis
 de sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 15 de AMSTAR 2).
 
+### LECTURA ÍNTEGRA — "texto completo" significa el paper ENTERO
+
+Exigencia explícita del usuario: **cada artículo que se cite o sostenga una conclusión se lee en su totalidad**,
+incluidas las fuentes "complementarias". No basta el abstract, ni el texto sin figuras, ni buscar con `grep`
+las cifras clave. Leer el paper entero significa:
+1. **El cuerpo entero**, de principio a fin (métodos, resultados, discusión, limitaciones, conflictos de interés,
+   financiamiento). Si el `Read` se trunca, **sigue leyendo** con `offset` hasta el final.
+2. **Todas las tablas.**
+3. **Todas las figuras, vistas como imagen**: forest plots, funnel plots, diagrama de flujo. `pdftotext` no las
+   captura. Renderiza las páginas (`pdftoppm -r 70 -png -f N -l M paper.pdf pg` → `Read pg-N.png`) o baja los
+   archivos de figura (ruta AWS de abajo). Si son muchas, únelas en una lámina con PIL y léela de una vez.
+4. **El material suplementario**: estrategia de búsqueda, excluidos, RoB, figuras S, checklist PRISMA/STROBE.
+   Los `.docx`/`.doc` se leen con `textutil -convert txt`; los `.tif`, con `sips -s format png`.
+5. **Cartas al editor y erratas** ligadas al artículo (PubMed muestra "Comment in" / "Erratum in"): suelen
+   señalar justo los defectos que importan.
+
+**Qué buscar al leer todo** (todos aparecieron en una búsqueda real y NO estaban en el texto):
+- El texto **no coincide con su propio forest plot** (gana la figura; se reporta la discrepancia).
+- **Modelo de efectos fijos con I² alto** que el texto no declara (solo se ve en la figura).
+- **La misma cohorte metida dos veces** (dos papers de la misma cohorte con n parecido): doble cuenta.
+- **Funnel plots con menos de 10 estudios**: no sirven para evaluar sesgo de publicación.
+- **Estrategia de búsqueda del suplemento que restringe** por desenlaces ajenos a la pregunta.
+- **Curvas de poder** que muestran que un "no hay efecto" solo descarta efectos grandes.
+- **Columnas de tabla mal rotuladas** (conteos en la columna de %); antes de llamarlo "error del MA",
+  cruza con el forest plot.
+
+**Si algo sigue inaccesible tras agotar la escalera, dilo ANTES de la conclusión** (qué parte, de qué paper)
+y marca lo que dependa de eso como PROVISIONAL. Nunca lo descubra el usuario preguntando después.
+
 **Escalera de acceso — probada empíricamente, en este orden:**
 1. `--fulltext-plan PMID|DOI` → el motor imprime las rutas ordenadas y marca las bloqueadas.
-2. **WebFetch a `https://pmc.ncbi.nlm.nih.gov/articles/PMCxxxxx/`** — la página HTML.
-   **NUNCA la ruta `/pdf/`**: devuelve reCAPTCHA. Es la vía más fiable de todas.
-3. WebFetch o `curl` a cada `oa_location` en el orden del plan (repositorios antes que editores).
-4. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
+2. **Copia abierta de PMC en AWS (sin reCAPTCHA)**: es la mejor ruta si hay PMCID, porque trae el PDF, las figuras
+   y los suplementos.
+   `curl -s https://pmc-oa-opendata.s3.amazonaws.com/PMCxxxxx.1/PMCxxxxx.1.json` → en el JSON, `pdf_url`,
+   `xml_url` y `media_urls` vienen como `s3://pmc-oa-opendata/…?md5=…`: reemplaza el prefijo por
+   `https://pmc-oa-opendata.s3.amazonaws.com/`, quita el `?md5=` y baja **todo**. Un 404 significa que el
+   artículo no está en el subconjunto OA.
+3. **WebFetch a `https://pmc.ncbi.nlm.nih.gov/articles/PMCxxxxx/`** — la página HTML.
+   **NUNCA la ruta `/pdf/`**: devuelve reCAPTCHA. Si la página HTML también lo devuelve (pasa con WebFetch), usa
+   la **API OAI de PMC**: `https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:<nº>&metadataPrefix=pmc`
+   (XML con el texto completo y los nombres de figuras y suplementos). Europe PMC `fullTextXML` es otra
+   alternativa, aunque a veces responde 503.
+4. WebFetch o `curl` a cada `oa_location` en el orden del plan (repositorios antes que editores).
+5. Para PDFs de editores OA (PLoS, Frontiers, BMC, eScholarship, MDPI):
    `curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) …" URL -o /tmp/ft.pdf`
-   `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`.
-5. **Biblioteca UC (suscripción institucional del usuario)** — si no hay acceso abierto. Detalle completo en
+   `&& pdftotext /tmp/ft.pdf /tmp/ft.txt` → `Read /tmp/ft.txt`. En PLoS, los suplementos están en
+   `…/article/file?id=<DOI>.s001&type=supplementary` (s001, s002…).
+6. **Biblioteca UC (suscripción institucional del usuario)** — si no hay acceso abierto. Detalle completo en
    `conocimiento/07_acceso_biblioteca_uc.md`. Resumen:
    - **Solo en el Chrome del usuario** (`mcp__claude-in-chrome__*`), con su sesión UC ya iniciada. Nunca el
      navegador integrado (antibots: ScienceDirect da 403) ni `curl`.
@@ -140,7 +179,10 @@ de sensibilidad, eventos adversos, y la ausencia de funnel plot (ítem crítico 
    - **Antes de descargar, muestra la lista (título, fuente, tamaño) y pide un solo OK por lote.** Los PDF caen en
      `~/Downloads`; verifica que empiecen con `%PDF` y muévelos a la carpeta del proyecto.
    - Las listas negras de abajo valen para `curl`, no para esta vía (el proxy UC sí entra a esos dominios).
-6. Si no hay acceso UC → préstamo interbibliotecario (PIBI) o pídeselo al usuario, y marca la respuesta PROVISIONAL.
+   - **Si el artículo se ve en HTML con la suscripción, léelo ahí sin descargar** (`get_page_text`). Las
+     figuras grandes están en el atributo `data-lg-src` de cada `<img>`: abre cada una y captura la pantalla.
+     Las cartas al editor se abren con el mismo prefijo del proxy.
+7. Si no hay acceso UC → préstamo interbibliotecario (PIBI) o pídeselo al usuario, y marca la respuesta PROVISIONAL.
 
 **Lista negra (403 o redirección a un IdP) — máximo 1 intento por dominio:**
 `link.springer.com/content/pdf` · `onlinelibrary.wiley.com` · `sciencedirect.com` ·
@@ -150,13 +192,13 @@ la página HTML `nature.com/articles/XXXX` (sin `.pdf`) **no**.
 
 **Flujo obligatorio antes de concluir cualquier pregunta:**
 1. Usa los abstracts solo para **cribar** y elegir las fuentes que de verdad responden la pregunta.
-2. **Entra al TEXTO COMPLETO de las fuentes clave** — al menos las 1–3 más relevantes, y **SIEMPRE la(s) que vas a
-   citar como respuesta** — y verifica en el cuerpo/tablas que los datos responden la pregunta. Orden de intento:
+2. **Lee ÍNTEGRAS todas las fuentes que vas a citar o usar para concluir** (ver *LECTURA ÍNTEGRA*: cuerpo,
+   tablas, figuras, suplementos y cartas) y verifica que los datos responden la pregunta. Orden de intento:
    a. Toma el **PMCID / enlace PDF de Unpaywall** que ya entrega el motor (`--fulltext` activo por defecto).
    b. Si tienes **WebFetch**, tráelo con WebFetch (PMC/Unpaywall). Si hay redirección de host, repite con la URL final.
    c. Si no, **descarga el PDF/HTML open-access con `curl`** a un archivo y léelo con **Read** (Read abre PDFs).
       Usa el enlace de PMC (`https://pmc.ncbi.nlm.nih.gov/articles/PMC.../`) o el PDF de Unpaywall.
-   d. Si está cerrado, **intenta por Biblioteca UC** en el Chrome del usuario (escalón 5 de arriba), con un solo
+   d. Si está cerrado, **intenta por Biblioteca UC** en el Chrome del usuario (escalón 6 de arriba), con un solo
       OK del usuario para el lote de descargas.
 3. **Si NO puedes extraer el texto completo** (sin acceso abierto, paywall, o falla la descarga): **DÍSELO AL
    USUARIO explícitamente y pídele que lo descargue él** y te pase la ruta local (la lees con Read). Mientras tanto
